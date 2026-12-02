@@ -1,0 +1,29 @@
+name: OnSite
+options:
+  bundleIdPrefix: com.team5
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  OnSite:
+    type: application
+    platform: iOS
+    sources:
+      - path: OnSite
+        excludes: ["Clips"]
+      - path: OnSite/Clips
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.team5.onsite
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_CFBundleDisplayName: OnSite
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Attach a clip you filmed to your review."
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
