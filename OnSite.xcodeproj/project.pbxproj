@@ -14,19 +14,23 @@
 		5E7438613EDB93CBC30594FD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA8EBB3C557751A992062831 /* Theme.swift */; };
 		6368587E4391EB92A6B11518 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C60BEF65DC53627E9D2596D /* SearchView.swift */; };
 		802C69DEBF6C74C71D6CCC6D /* FeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4050FDEAF13CE0164D41B4F6 /* FeedView.swift */; };
+		837DD9B48585A9571E5CA2BF /* BookingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147AA5FB0FA3709A5AE08B0D /* BookingViews.swift */; };
 		D535F8AF88C4DFA861F8060D /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9319E3739290D4A7939E3FC /* Models.swift */; };
+		D725F29C1E7238761AF13AF8 /* OnboardingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C66DCF3DA921E22566F6932D /* OnboardingViews.swift */; };
 		EB949E399E8FA58CF6FE5487 /* PostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E849AC717B9C611FC0BFF116 /* PostView.swift */; };
 		FF3AB8EE20CA55073543A09E /* SavedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71D45E544F406D7102A42416 /* SavedViews.swift */; };
 		FFB78206CB5654146CCA755E /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E29513279B6BCC0BA4276ACD /* AppState.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		147AA5FB0FA3709A5AE08B0D /* BookingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingViews.swift; sourceTree = "<group>"; };
 		4050FDEAF13CE0164D41B4F6 /* FeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedView.swift; sourceTree = "<group>"; };
 		71D45E544F406D7102A42416 /* SavedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedViews.swift; sourceTree = "<group>"; };
 		77E6CB481BA44E92408A7E51 /* Clips */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Clips; path = OnSite/Clips; sourceTree = SOURCE_ROOT; };
 		8C60BEF65DC53627E9D2596D /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		B9319E3739290D4A7939E3FC /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		BF5F3437CE6AE75DB3AB3477 /* OnSite.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OnSite.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C66DCF3DA921E22566F6932D /* OnboardingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingViews.swift; sourceTree = "<group>"; };
 		CDC9C51D8181EE6BF2789E8A /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		D41C11FB23024E36B960810E /* PlaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceView.swift; sourceTree = "<group>"; };
 		E29513279B6BCC0BA4276ACD /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
@@ -40,8 +44,10 @@
 			isa = PBXGroup;
 			children = (
 				E29513279B6BCC0BA4276ACD /* AppState.swift */,
+				147AA5FB0FA3709A5AE08B0D /* BookingViews.swift */,
 				4050FDEAF13CE0164D41B4F6 /* FeedView.swift */,
 				B9319E3739290D4A7939E3FC /* Models.swift */,
+				C66DCF3DA921E22566F6932D /* OnboardingViews.swift */,
 				FCD5F2F72684C9E20196911B /* OnSiteApp.swift */,
 				D41C11FB23024E36B960810E /* PlaceView.swift */,
 				E849AC717B9C611FC0BFF116 /* PostView.swift */,
@@ -141,9 +147,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				FFB78206CB5654146CCA755E /* AppState.swift in Sources */,
+				837DD9B48585A9571E5CA2BF /* BookingViews.swift in Sources */,
 				802C69DEBF6C74C71D6CCC6D /* FeedView.swift in Sources */,
 				D535F8AF88C4DFA861F8060D /* Models.swift in Sources */,
 				227FDE0ECF06AA3CA3F8B157 /* OnSiteApp.swift in Sources */,
+				D725F29C1E7238761AF13AF8 /* OnboardingViews.swift in Sources */,
 				04659911EE1B4E9D4EADB04C /* PlaceView.swift in Sources */,
 				EB949E399E8FA58CF6FE5487 /* PostView.swift in Sources */,
 				5502DC6963C3268F9444FF04 /* SampleData.swift in Sources */,

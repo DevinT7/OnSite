@@ -1,22 +1,116 @@
 import Foundation
 
-/// Sample content: places and reviewers are fictional.
+/// Sample content: places and reviewers are fictional. Clips are stock footage.
 enum SampleData {
     static let places: [Place] = [
-        Place(id: "marisol", name: "Hotel Marisol", type: "Hotel", city: "Tulum, Mexico", scene: .beach, price: "~$130/night"),
-        Place(id: "selva", name: "Casa Selva", type: "Hotel", city: "Tulum, Mexico", scene: .forest, price: "~$90/night"),
-        Place(id: "sacha", name: "Cenote Sac Ha snorkel tour", type: "Excursion", city: "Tulum, Mexico", scene: .cenote, price: "$45/person"),
-        Place(id: "azulejo", name: "Casa Azulejo", type: "Hotel", city: "Lisbon, Portugal", scene: .city, price: "~€78/night"),
-        Place(id: "rita", name: "Tasca da Rita", type: "Restaurant", city: "Lisbon, Portugal", scene: .restaurant, price: "~€15/person"),
-        Place(id: "banff", name: "Banff National Park", type: "Destination", city: "Alberta, Canada", scene: .mountain, price: "Camping CA$40/night"),
-        Place(id: "bamboo", name: "Arashiyama bamboo walk", type: "Excursion", city: "Kyoto, Japan", scene: .forest, price: "Free"),
-        Place(id: "pholan", name: "Pho Lan Street Kitchen", type: "Restaurant", city: "Hanoi, Vietnam", scene: .night, price: "~$2/bowl"),
+        Place(id: "tsuki", name: "Hotel Tsuki Shinjuku", kind: .stay, city: "Tokyo, Japan", area: "Shinjuku, 6 min to the station", scene: .city, cost: 165, vibes: [.nightlife, .food], clipKey: "azulejo"),
+        Place(id: "komorebi", name: "Ryokan Komorebi", kind: .stay, city: "Tokyo, Japan", area: "Asakusa, tatami rooms", scene: .forest, cost: 120, vibes: [.culture, .wellness], clipKey: "selva"),
+        Place(id: "foodwalk", name: "After-dark food walk", kind: .exp, city: "Tokyo, Japan", area: "Shinjuku, 3 hours", scene: .night, cost: 75, vibes: [.food, .nightlife], clipKey: "pholan"),
+        Place(id: "fuji", name: "Mt Fuji and Hakone day trip", kind: .day, city: "Tokyo, Japan", area: "Leaves 7:30am, 11 hours", scene: .mountain, cost: 110, vibes: [.nature, .adventure], clipKey: "banff"),
+        Place(id: "sensoji", name: "Senso-ji morning walk", kind: .exp, city: "Tokyo, Japan", area: "Asakusa, 2 hours", scene: .city, cost: 35, vibes: [.culture], clipKey: "bamboo"),
+        Place(id: "marisol", name: "Hotel Marisol", kind: .stay, city: "Tulum, Mexico", area: "Beachfront, Zona Hotelera", scene: .beach, cost: 130, vibes: [.beach, .wellness]),
+        Place(id: "selva", name: "Casa Selva", kind: .stay, city: "Tulum, Mexico", area: "Jungle side, free bikes", scene: .forest, cost: 90, vibes: [.nature, .hidden]),
+        Place(id: "sacha", name: "Cenote Sac Ha snorkel tour", kind: .exp, city: "Tulum, Mexico", area: "Half day, van from town", scene: .cenote, cost: 45, vibes: [.adventure, .nature, .beach]),
+        Place(id: "azulejo", name: "Casa Azulejo", kind: .stay, city: "Lisbon, Portugal", area: "Alfama, rooftop views", scene: .city, cost: 85, vibes: [.culture, .hidden]),
+        Place(id: "rita", name: "Tasca da Rita dinner", kind: .exp, city: "Lisbon, Portugal", area: "Alfama, family-run tasca", scene: .restaurant, cost: 16, vibes: [.food, .hidden, .nightlife]),
+        Place(id: "banff", name: "Banff National Park", kind: .exp, city: "Banff, Canada", area: "Shuttle from town, half day", scene: .mountain, cost: 40, vibes: [.nature, .adventure]),
+        Place(id: "bamboo", name: "Arashiyama bamboo walk", kind: .exp, city: "Kyoto, Japan", area: "Early start, 2 hours", scene: .forest, cost: 0, vibes: [.nature, .culture]),
+        Place(id: "pholan", name: "Pho Lan Street Kitchen", kind: .exp, city: "Hanoi, Vietnam", area: "Old Quarter, street stall", scene: .night, cost: 2, vibes: [.food, .hidden]),
     ]
     private static let byId = Dictionary(uniqueKeysWithValues: places.map { ($0.id, $0) })
     static func place(_ id: String) -> Place { byId[id]! }
 
+    /// City short names in display order.
+    static let cities = ["Tokyo", "Tulum", "Lisbon", "Banff", "Kyoto", "Hanoi"]
+    static func places(in city: String) -> [Place] { places.filter { $0.cityShort == city } }
+    static func cover(_ city: String) -> Place { city == "Tokyo" ? place("foodwalk") : places(in: city)[0] }
+
+    static let best: [String: String] = [
+        "tsuki": "Six minutes to Shinjuku Station and the late-night food alleys.",
+        "komorebi": "The onsen bath and a real Japanese breakfast.",
+        "foodwalk": "Seven food stops and a hidden six-seat bar.",
+        "fuji": "The lake boat with a full view of Fuji on clear days.",
+        "sensoji": "The temple at 6:30am, before the crowds.",
+        "marisol": "Beach right out front, with free chairs for guests.",
+        "selva": "Free bikes and quiet jungle casitas.",
+        "sacha": "Guides stay in the water, and the second cenote is stunning.",
+        "azulejo": "Rooftop views over Alfama for the price.",
+        "rita": "Grilled sardines and house wine for about $16.",
+        "banff": "Lake Louise at sunrise, before the shuttles arrive.",
+        "bamboo": "Free, and magical before 7am.",
+        "pholan": "A full bowl of pho for about $2.",
+    ]
+    static let headsUp: [String: String] = [
+        "tsuki": "Rooms are small. Four bags fill the floor.",
+        "komorebi": "Thin walls and no elevator.",
+        "foodwalk": "Loud and crowded. Not a quiet night out.",
+        "fuji": "Long day, and clouds can hide the mountain.",
+        "sensoji": "Packed with tour groups after 10am.",
+        "marisol": "Seaweed can be heavy from May to August.",
+        "selva": "Mosquitoes at dusk, and far from nightlife.",
+        "sacha": "The included lunch is just a sandwich.",
+        "azulejo": "Five floors and no elevator.",
+        "rita": "No reservations, so expect a wait at 8pm.",
+        "banff": "The town is expensive. Bring groceries.",
+        "bamboo": "Shorter than the photos suggest, and crowded by 9am.",
+        "pholan": "Loud street, and the beef sells out by lunch.",
+    ]
+    /// Hotel to nearby places, with how far.
+    static let near: [String: [(String, String)]] = [
+        "tsuki": [("foodwalk", "5 min walk"), ("sensoji", "25 min by train"), ("fuji", "Bus from Shinjuku")],
+        "komorebi": [("sensoji", "3 min walk"), ("foodwalk", "30 min by train"), ("fuji", "Bus from Shinjuku")],
+        "marisol": [("sacha", "15 min drive")],
+        "selva": [("sacha", "10 min drive")],
+        "azulejo": [("rita", "4 min walk")],
+    ]
+    static let airport: [String: String] = [
+        "Tokyo": "Haneda (HND)", "Tulum": "Tulum (TQO)", "Lisbon": "Lisbon (LIS)",
+        "Banff": "Calgary (YYC)", "Kyoto": "Kansai (KIX)", "Hanoi": "Noi Bai (HAN)",
+    ]
+    static let dates = [TripDates(start: 6), TripDates(start: 13), TripDates(start: 20)]
+    static let friendKinds = ["College friends", "Family friends", "Coworkers", "Club or team"]
+
+    /// Sample user.
+    static let helped = 42
+    static let pastTrip = (placeId: "azulejo", dates: "Nov 28 to Dec 1", postBy: "Dec 15")
+
     private typealias Row = (String, Profile, String, Int, String, String, String, Int, Int)
     private static let rows: [Row] = [
+        ("komorebi", .friends, "Kai R.", 5, "Four of us in one tatami room for $120 a night. The futons were comfy and the onsen bath was the best part of the trip.", "Bath hours end at 11pm. Go before dinner.", "2026-11-12", 14, 19),
+        ("komorebi", .friends, "Maya and co", 4, "Felt like old Tokyo, five minutes from Senso-ji. Walls are thin, so keep it down after ten.", "Ask for a room on the garden side.", "2026-10-30", 9, 8),
+        ("komorebi", .friends, "Jonah P.", 5, "Breakfast was grilled fish, rice and miso, and the owner taught us to fold our yukata.", "Breakfast is 7 to 9am only. Set an alarm.", "2026-11-20", 11, 14),
+        ("komorebi", .couple, "Sora & Lee", 5, "Quiet, warm and spotless. The private bath slot at night was the highlight.", "Book the private bath at check-in. Slots fill up.", "2026-10-18", 12, 6),
+        ("komorebi", .budget, "Ethan W.", 4, "$120 split three ways is cheaper than any hostel in Shinjuku.", "No elevator. Pack light.", "2026-09-28", 16, 22),
+        ("komorebi", .solo, "Rin K.", 4, "The single tatami room was small but calm. A great base for early temple walks.", "Shoes off at the door. Bring easy slip-ons.", "2026-11-03", 10, 17),
+        ("komorebi", .family, "The Parks", 3, "Kids loved the futons, but the steep stairs were hard with a toddler.", "Ask for the ground-floor family room.", "2026-10-08", 13, 5),
+        ("komorebi", .couple, "Ava & Theo", 4, "Lovely, but our room had no air conditioning in September.", "Avoid the top floor in warm months.", "2026-09-14", 15, 9),
+        ("komorebi", .budget, "Luis M.", 4, "Free green tea and a laundry room. Small things that saved us money.", "Laundry is ¥300 a load, coins only.", "2026-11-25", 8, 12),
+        ("tsuki", .friends, "Dani O.", 4, "Six minutes to Shinjuku Station and the late-night food alleys. The room for four was tight but workable.", "Station lockers fit big suitcases.", "2026-11-15", 22, 11),
+        ("tsuki", .budget, "Priya S.", 3, "$165 a night is steep, but splitting it with friends made it fine. Breakfast is extra.", "Skip the hotel breakfast. The bakery next door is half the price.", "2026-10-26", 30, 7),
+        ("tsuki", .couple, "Mo & Jae", 5, "Our floor 18 view of the city lights. We left the curtains open all night.", "Ask for a high floor facing west.", "2026-11-08", 18, 10),
+        ("tsuki", .solo, "Grace L.", 4, "Felt safe walking back at 1am. The front desk speaks great English.", "The east exit is the fastest way back.", "2026-10-12", 25, 15),
+        ("tsuki", .friends, "Tyler B.", 3, "Great location, but the rooms are classic Tokyo small. Four bags filled the floor.", "Book two doubles instead of one quad.", "2026-11-22", 20, 6),
+        ("foodwalk", .friends, "Nia S.", 5, "Seven stops in three hours, from yakitori under the train tracks to a tiny sake bar. We were stuffed.", "Skip dinner before. You won't need it.", "2026-11-24", 6, 16),
+        ("foodwalk", .friends, "Owen C.", 5, "Our guide got us into a six-seat bar we never would have found. Best night of the trip.", "Wear shoes you can stand in for three hours.", "2026-11-10", 8, 12),
+        ("foodwalk", .budget, "Sam K.", 4, "$75 per person including all the food and two drinks. Fair for Tokyo.", "Extra drinks are about ¥600, cash only.", "2026-10-29", 5, 9),
+        ("foodwalk", .couple, "Lena & Ari", 4, "Fun and loud. Not a quiet date night, but we loved it.", "Tell the guide about allergies when you book.", "2026-10-15", 10, 7),
+        ("foodwalk", .solo, "Kofi D.", 5, "Went alone and left with five new friends. The group was eight people.", "Book the Friday tour. It has the liveliest stops.", "2026-11-18", 7, 20),
+        ("foodwalk", .family, "The Garcias", 3, "Kids liked the gyoza, but the bars are no place for a 9 year old.", "Family tours run earlier, from 5pm.", "2026-09-30", 9, 4),
+        ("fuji", .friends, "Ben T.", 5, "Clear morning and a full view of Fuji from the lake boat. Long day, worth it.", "Sit on the right side of the bus for the first view.", "2026-11-06", 140, 13),
+        ("fuji", .budget, "Hana T.", 4, "$110 covers the bus, boat and ropeway. Lunch isn't included.", "Bring snacks. Lunch stops are pricey.", "2026-10-20", 120, 9),
+        ("fuji", .family, "Ito family", 4, "The ropeway over the steam vents was the kids' favorite part.", "It gets cold up top. Pack a jacket even in fall.", "2026-10-04", 95, 6),
+        ("fuji", .solo, "Marta R.", 3, "Clouds hid the mountain all day. You can't control the weather.", "Check the Fuji live cam the night before.", "2026-11-16", 110, 11),
+        ("sensoji", .solo, "Yui M.", 5, "At 6:30am the temple is calm and the light is golden. By 10 it's packed.", "Start at Kaminarimon gate before the shops open.", "2026-11-13", 12, 23),
+        ("sensoji", .friends, "Alex & Sam", 4, "Our guide explained the fortune slips. Two of us got bad luck and tied them up.", "Bring ¥100 coins for the fortunes.", "2026-11-01", 15, 8),
+        ("sensoji", .budget, "Chris N.", 4, "$35 per person with a guide, or free on your own. The guide was worth it for the history.", "Entry is free, so go back alone in the evening.", "2026-10-22", 18, 14),
+        ("sensoji", .couple, "June & Ray", 5, "Warm melon pan from the stall behind the temple at 8am.", "The stall opens at 7:30am.", "2026-10-09", 20, 5),
+        ("marisol", .friends, "Jules M.", 4, "Five of us in two rooms right on the sand. The rooftop happy hour is two for one.", "Happy hour is 5 to 7pm.", "2026-10-11", 30, 9),
+        ("selva", .friends, "Kenzo F.", 4, "Free bikes for all of us and a group dinner in the garden.", "Reserve the long table a day ahead.", "2026-10-28", 24, 7),
+        ("sacha", .friends, "Ola B.", 5, "Six of us snorkeling the second cenote. Best group photo of the trip.", "Bring a waterproof phone pouch.", "2026-11-12", 26, 10),
+        ("azulejo", .friends, "Rosa M.", 3, "Two rooms for four of us, but five floors of stairs with bags.", "Pack a backpack, not a big suitcase.", "2026-10-18", 13, 8),
+        ("rita", .friends, "Diego and co", 5, "They pushed two tables together for eight of us. The house wine kept coming.", "Call ahead for groups over six.", "2026-10-25", 7, 11),
+        ("banff", .friends, "Ivy & Jo", 5, "Sunrise at the lake with my college roommates. Cold, early, perfect.", "Bring a thermos. Nothing is open at 5am.", "2026-09-22", 105, 9),
+        ("pholan", .friends, "Quinn T.", 4, "Four bowls and four iced coffees for under $12.", "Sit at the back if you're a group.", "2026-11-14", 6, 13),
         ("marisol", .family, "Priya N.", 4, "Shallow beach right out front. Our 4 and 7 year old played here all morning. Rooms are smaller than the photos.", "Ask for the ground-floor garden rooms if you have a stroller.", "2026-09-14", 35, 14),
         ("marisol", .budget, "Marco D.", 3, "Off-season rate was $140 a night, fair for Tulum. Breakfast isn't included and it's $22.", "Book direct. The hotel's own rate beat the booking apps.", "2026-08-30", 52, 9),
         ("marisol", .couple, "Hana & Lio", 5, "Sunset from the rooftop bar. That's the whole review.", "The rooftop closes at 9pm, earlier than the website says.", "2026-09-22", 18, 6),

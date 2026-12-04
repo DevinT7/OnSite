@@ -2,27 +2,22 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(AppState.self) private var app
-    private let categories: [(String, String)] = [("Hotel", "bed.double.fill"), ("Restaurant", "fork.knife"),
-                                                  ("Excursion", "figure.hiking"), ("Destination", "mountain.2.fill")]
 
     var body: some View {
         @Bindable var app = app
         let q = app.query.trimmingCharacters(in: .whitespaces).lowercased()
-        let filtering = !q.isEmpty || app.category != nil
-        let hits = SampleData.places.filter {
-            (q.isEmpty || "\($0.name) \($0.city) \($0.type)".lowercased().contains(q)) && (app.category == nil || $0.type == app.category)
-        }
+        let hits = SampleData.places.filter { "\($0.name) \($0.city) \($0.kind.label)".lowercased().contains(q) }
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                categoryChips
-                if filtering {
+            VStack(alignment: .leading, spacing: 26) {
+                if !q.isEmpty {
                     if hits.isEmpty {
                         ContentUnavailableView.search(text: app.query).padding(.top, 40)
                     } else {
-                        SectionTitle(title: Fmt.plural(hits.count, "place"), subtitle: "Scores \(app.profile == .all ? "from everyone" : "from \(app.profile.plural)")")
-                        VStack(spacing: 12) { ForEach(hits) { ResultRow(place: $0) } }
+                        SectionTitle(title: Fmt.plural(hits.count, "place"), subtitle: "Scores from \(app.profile == .all ? "all travelers" : app.profile.plural)")
+                        VStack(spacing: 10) { ForEach(hits) { NearRow(placeId: $0.id, detail: $0.cityShort) } }
                     }
                 } else {
+                    SearchCard()
                     destinations
                     topRated
                 }
@@ -31,53 +26,26 @@ struct SearchView: View {
         }
         .background(Theme.bg)
         .navigationTitle("Explore")
-        .searchable(text: $app.query, prompt: "Places, cities, hotels…")
+        .searchable(text: $app.query, prompt: "Places, cities, hotels")
         .scrollDismissesKeyboard(.immediately)
     }
 
-    private var categoryChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(categories, id: \.0) { c in
-                    let on = app.category == c.0
-                    Button { withAnimation(.snappy) { app.category = on ? nil : c.0 } } label: {
-                        Label(c.0 + "s", systemImage: c.1).font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            .foregroundStyle(on ? .white : .primary)
-                            .background(on ? AnyShapeStyle(app.accent.color) : AnyShapeStyle(Theme.card), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-    }
-
     private var destinations: some View {
-        let cities = Dictionary(grouping: SampleData.places, by: \.city).sorted { $0.value.count > $1.value.count }
-        return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Destinations", subtitle: "Filmed on site by real travelers")
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "Destinations", subtitle: "Filmed by people who went")
             ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(cities, id: \.key) { city, places in
-                        Button { withAnimation(.snappy) { app.query = places[0].cityShort } } label: {
-                            ZStack(alignment: .bottomLeading) {
-                                ClipView(scene: places[0].scene, url: places[0].clipURL)
-                                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(places[0].cityShort).font(.title3.weight(.heavy))
-                                    Text("\(places[0].country) · \(Fmt.plural(places.count, "place"))").font(.caption.weight(.semibold)).opacity(0.85)
-                                }
-                                .foregroundStyle(.white).padding(12)
-                            }
-                            .frame(width: 150, height: 210)
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                HStack(spacing: 16) {
+                    ForEach(Array(SampleData.cities.enumerated()), id: \.element) { i, c in
+                        let p = SampleData.cover(c)
+                        Button { app.dest = c; app.push(.results) } label: {
+                            Polaroid(place: p, caption: c, sub: Fmt.plural(SampleData.places(in: c).count, "place"))
+                                .rotationEffect(.degrees(i.isMultiple(of: 2) ? -2 : 2))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("\(c), \(p.country)")
                     }
                 }
+                .padding(.vertical, 8).padding(.horizontal, 4)
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
@@ -87,12 +55,71 @@ struct SearchView: View {
     private var topRated: some View {
         let ranked = SampleData.places.sorted { (app.verdict($0.id).score ?? 0) > (app.verdict($1.id).score ?? 0) }
         return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: "Top rated for \(app.profile == .all ? "everyone" : app.profile.plural)",
-                         subtitle: "Change who you travel as on the Home feed")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                ForEach(ranked) { PlaceTile(place: $0) }
+            SectionTitle(title: "Top rated right now", subtitle: "For a \(app.profile.trip.lowercased())")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 14) {
+                ForEach(ranked.prefix(8)) { PlaceTile(place: $0) }
             }
         }
+    }
+}
+
+/// Where, When, Guests, Trip.
+struct SearchCard: View {
+    @Environment(AppState.self) private var app
+    var body: some View {
+        VStack(spacing: 0) {
+            row("mappin.and.ellipse", "Where", app.dest ?? "Anywhere") { app.sheet = .destination }
+            Divider().overlay(Theme.line).padding(.leading, 52)
+            row("calendar", "When", "\(app.dates.label), 7 nights") { app.sheet = .dates }
+            Divider().overlay(Theme.line).padding(.leading, 52)
+            row("person.2.fill", "Guests", Fmt.count(app.guests, "guest", "guests")) { app.sheet = .guests }
+            Divider().overlay(Theme.line).padding(.leading, 52)
+            row(app.profile.icon, "Trip", app.profile.trip) { app.sheet = .tripType }
+            Button { app.push(.results) } label: { PrimaryLabel(text: "Search", icon: "magnifyingglass") }
+                .buttonStyle(.glassProminent)
+                .padding(14)
+        }
+        .surface()
+    }
+
+    private func row(_ icon: String, _ k: String, _ v: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 24)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(k).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(v).font(.headline)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct Polaroid: View {
+    let place: Place
+    let caption: String
+    let sub: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ClipView(scene: place.scene, url: place.clipURL)
+                .frame(width: 132, height: 150)
+                .clipShape(Rectangle())
+            VStack(alignment: .leading, spacing: 0) {
+                Text(caption).font(.system(size: 17, weight: .heavy))
+                Text(sub).font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 2).padding(.bottom, 4)
+        }
+        .padding(8)
+        .background(Theme.card)
+        .overlay(Rectangle().stroke(Theme.line))
+        .shadow(color: Color(hex: 0x5A4A2A).opacity(0.18), radius: 6, y: 3)
     }
 }
 
@@ -110,12 +137,13 @@ struct PlaceTile: View {
                     .overlay(alignment: .topTrailing) {
                         if app.isSaved(place.id) {
                             Image(systemName: "bookmark.fill").font(.caption.weight(.bold)).foregroundStyle(.white)
-                                .padding(7).background(app.accent.color, in: Circle()).padding(8)
+                                .padding(7).background(Theme.ink, in: Circle()).padding(8)
                         }
                     }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(place.name).font(.subheadline.weight(.bold)).lineLimit(1)
-                    Text("\(place.cityShort) · \(place.price)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(place.kind.label) · \(place.cityShort)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(place.price).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                 }
                 .padding(.horizontal, 2)
             }
@@ -126,32 +154,51 @@ struct PlaceTile: View {
     }
 }
 
-private struct ResultRow: View {
-    let place: Place
+struct ResultsView: View {
     @Environment(AppState.self) private var app
+
     var body: some View {
-        let v = app.verdict(place.id)
-        Button { app.open(place.id) } label: {
-            HStack(spacing: 14) {
-                ClipView(scene: place.scene, url: place.clipURL)
-                    .frame(width: 72, height: 96)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(place.name).font(.headline).lineLimit(2)
-                    Label("\(place.type) · \(place.city)", systemImage: place.typeIcon).font(.caption).foregroundStyle(.secondary)
-                    HStack(spacing: 6) {
-                        StarRow(rating: Int((v.score ?? 0).rounded()), size: 10)
-                        Text(v.scoreText).font(.caption.weight(.bold))
-                        Text("· \(Fmt.plural(v.count, "video"))").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text(place.price).font(.caption.weight(.semibold)).foregroundStyle(app.accent.color)
+        let base = SampleData.places.filter { app.dest == nil || $0.cityShort == app.dest }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack(spacing: 10) {
+                    Image(systemName: app.profile.icon).foregroundStyle(Theme.ink)
+                    Text("Scores for a \(app.profile.trip.lowercased())").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Button("Change") { app.sheet = .tripType }.font(.subheadline.weight(.bold))
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.tertiary)
+                .padding(14).surface(16)
+                ForEach(Kind.allCases) { k in
+                    let list = sorted(base.filter { $0.kind == k })
+                    if !list.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            SectionTitle(title: k.plural, subtitle: k == .stay ? "Price per night" : "Price per person")
+                            ForEach(list) { p in NearRow(placeId: p.id, detail: p.area) }
+                        }
+                    }
+                }
             }
-            .padding(10).surface(20)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 16).padding(.bottom, 24)
         }
-        .buttonStyle(.plain)
+        .background(Theme.bg)
+        .navigationTitle(app.dest ?? "Everywhere")
+        .navigationSubtitle("\(app.dates.label) · \(Fmt.count(app.guests, "guest", "guests"))")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort", selection: Bindable(app).sort) {
+                        ForEach(SortOrder.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                } label: { Label("Sort", systemImage: "arrow.up.arrow.down") }
+            }
+        }
+    }
+
+    private func sorted(_ l: [Place]) -> [Place] {
+        switch app.sort {
+        case .rated: l.sorted { (app.verdict($0.id).score ?? 0) > (app.verdict($1.id).score ?? 0) }
+        case .low: l.sorted { $0.cost < $1.cost }
+        case .videos: l.sorted { app.verdict($0.id).total > app.verdict($1.id).total }
+        }
     }
 }

@@ -9,6 +9,7 @@ struct OnSiteApp: App {
                 .environment(app)
                 .environment(\.accent, app.accent.color)
                 .tint(app.accent.color)
+                .preferredColorScheme(.light)
         }
     }
 }
@@ -17,12 +18,34 @@ struct RootView: View {
     @Environment(AppState.self) private var app
 
     var body: some View {
+        ZStack {
+            switch app.phase {
+            case .intro: WelcomeView().transition(.opacity)
+            case .setup: SetupView().transition(.move(edge: .trailing).combined(with: .opacity))
+            case .building: BuildingView().transition(.opacity)
+            case .main: MainTabs().transition(.opacity)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let t = app.toast {
+                ToastView(toast: t)
+                    .padding(.horizontal, 16).padding(.top, 4)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+    }
+}
+
+struct MainTabs: View {
+    @Environment(AppState.self) private var app
+
+    var body: some View {
         @Bindable var app = app
         let selection = Binding<AppTab>(get: { app.tab }, set: { t in
             if t == .post { app.openPost() } else if t == app.tab { popToRoot(t) } else { app.tab = t }
         })
         TabView(selection: selection) {
-            Tab("Home", systemImage: "play.square.stack.fill", value: .feed) {
+            Tab("Discover", systemImage: "play.square.stack.fill", value: .feed) {
                 NavigationStack(path: $app.feedPath) {
                     FeedView().routes()
                 }
@@ -36,6 +59,12 @@ struct RootView: View {
             Tab("Post", systemImage: "plus.circle.fill", value: .post) {
                 Color.clear
             }
+            Tab("Trips", systemImage: "suitcase.fill", value: .trips) {
+                NavigationStack(path: $app.tripsPath) {
+                    TripsView().routes()
+                }
+            }
+            .badge(app.bookings.isEmpty ? 0 : Set(app.bookings.map(\.city)).count)
             Tab(value: .search, role: .search) {
                 NavigationStack(path: $app.searchPath) {
                     SearchView().routes()
@@ -43,17 +72,8 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.never)
-        .overlay(alignment: .top) {
-            if let t = app.toast {
-                ToastView(toast: t)
-                    .padding(.horizontal, 16).padding(.top, 4)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
         .fullScreenCover(isPresented: $app.showPost) { PostView() }
-        .sheet(item: Binding(get: { app.sharing.map(ShareTarget.init) }, set: { app.sharing = $0?.id })) { t in
-            ShareSheet(placeId: t.id).presentationDetents([.medium])
-        }
+        .sheet(item: $app.sheet) { s in AppSheetView(sheet: s) }
     }
 
     private func popToRoot(_ t: AppTab) {
@@ -61,12 +81,11 @@ struct RootView: View {
         case .feed: app.feedPath = []
         case .search: app.searchPath = []
         case .saved: app.savedPath = []
+        case .trips: app.tripsPath = []
         case .post: break
         }
     }
 }
-
-private struct ShareTarget: Identifiable { let id: String }
 
 extension View {
     func routes() -> some View {
@@ -74,7 +93,11 @@ extension View {
             switch route {
             case .place(let id): PlaceView(placeId: id)
             case .compare(let a, let b): CompareView(a: a, b: b)
-            case .chosen(let id): ChosenView(placeId: id)
+            case .book(let id): BookView(placeId: id)
+            case .booked(let id): BookedView(bookingId: id)
+            case .plan: PlanView()
+            case .bookAll: BookAllView()
+            case .results: ResultsView()
             }
         }
     }
@@ -112,13 +135,13 @@ struct ShareSheet: View {
     var body: some View {
         let p = SampleData.place(placeId)
         let v = app.verdict(placeId)
-        let summary = "★ \(v.scoreText) \(v.who) · \(Fmt.plural(v.count, "verified video"))"
+        let summary = "★ \(v.scoreText) \(v.who) · \(Fmt.plural(v.total, "real video"))"
         NavigationStack {
             VStack(spacing: 18) {
                 HStack(alignment: .bottom, spacing: 8) {
                     Spacer(minLength: 40)
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Thoughts on this one? 👀").padding(.horizontal, 4)
+                        Text("Thoughts on this one?").padding(.horizontal, 4)
                         HStack(spacing: 10) {
                             ClipView(scene: p.scene, url: p.clipURL).frame(width: 54, height: 72)
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -144,6 +167,7 @@ struct ShareSheet: View {
                 .buttonStyle(.glassProminent)
             }
             .padding(20)
+            .background(Theme.bg)
             .navigationTitle("Share").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done", systemImage: "xmark") { dismiss() } } }
         }

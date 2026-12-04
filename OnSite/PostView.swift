@@ -22,7 +22,7 @@ struct PostView: View {
     @State private var choosingPlace = false
     @State private var checkStep: Int? = nil
     @FocusState private var focus: Field?
-    enum Field { case caption, tip }
+    enum Field { case best, least, caption }
 
     private let ratingWords = ["", "Skip it", "Meh", "It's fine", "Really good", "Loved it"]
 
@@ -57,7 +57,7 @@ struct PostView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: submit) {
-                    Label("Check & post", systemImage: "checkmark.seal.fill").font(.headline)
+                    Label("Check and post", systemImage: "checkmark.seal.fill").font(.headline)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                 }
                 .buttonStyle(.glassProminent)
@@ -105,14 +105,14 @@ struct PostView: View {
             } else if let place {
                 ClipView(scene: place.scene, url: place.clipURL, live: true)
             } else {
-                LinearGradient(colors: [app.accent.color.opacity(0.9), app.accent.color.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Theme.ink
             }
             LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
             VStack(spacing: 10) {
                 Spacer()
                 if d.videoURL == nil && place == nil {
                     Image(systemName: "video.badge.plus").font(.system(size: 40, weight: .semibold))
-                    Text("Add the clip you filmed").font(.headline)
+                    Text("Pick a clip you filmed there").font(.headline)
                 }
                 HStack(spacing: 8) {
                     if loadingClip { ProgressView().tint(.white) }
@@ -123,7 +123,7 @@ struct PostView: View {
                     }
                     .glassEffect(.regular.interactive(), in: Capsule())
                 }
-                Text(d.videoURL == nil ? (place == nil ? "Or skip to use a sample clip" : "Sample clip · 0:24") : "Your clip · location & time read from file")
+                Text(d.videoURL == nil ? (place == nil ? "Or skip to use a sample clip" : "Sample clip · 0:24") : "Your clip · location and time read from the file")
                     .font(.caption.weight(.medium)).opacity(0.85)
             }
             .foregroundStyle(.white)
@@ -145,8 +145,8 @@ struct PostView: View {
                         Text(p.city).font(.subheadline).foregroundStyle(.secondary)
                     }
                 } else {
-                    Image(systemName: "mappin.and.ellipse").font(.title3).foregroundStyle(app.accent.color)
-                        .frame(width: 46, height: 46).background(app.accent.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Image(systemName: "mappin.and.ellipse").font(.title3).foregroundStyle(Theme.ink)
+                        .frame(width: 46, height: 46).background(Theme.ink.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Where did you film this?").font(.headline)
                         Text("Tag the place").font(.subheadline).foregroundStyle(.secondary)
@@ -163,8 +163,8 @@ struct PostView: View {
 
     private var travelerCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("You traveled as").font(.subheadline.weight(.bold))
-            HStack(spacing: 8) {
+            Text("What kind of trip was it?").font(.subheadline.weight(.bold))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Profile.travelerTypes) { t in
                     let on = app.draft.profile == t
                     Button { withAnimation(.snappy) { app.draft.profile = t } } label: {
@@ -173,9 +173,8 @@ struct PostView: View {
                             Text(t.label).font(.caption.weight(.semibold))
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .foregroundStyle(on ? app.accent.color : .primary)
-                        .background(on ? app.accent.color.opacity(0.12) : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(on ? app.accent.color : .clear, lineWidth: 1.5))
+                        .foregroundStyle(on ? .white : .primary)
+                        .background(on ? Theme.ink : Theme.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -192,7 +191,7 @@ struct PostView: View {
             HStack {
                 Text("Your rating").font(.subheadline.weight(.bold))
                 Spacer()
-                Text(ratingWords[r]).font(.subheadline.weight(.semibold)).foregroundStyle(app.accent.color)
+                Text(ratingWords[r]).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
             }
             HStack(spacing: 10) {
@@ -200,7 +199,7 @@ struct PostView: View {
                     Button { withAnimation(.spring(duration: 0.3, bounce: 0.5)) { app.draft.rating = n } } label: {
                         Image(systemName: n <= r ? "star.fill" : "star")
                             .font(.system(size: 34, weight: .semibold))
-                            .foregroundStyle(n <= r ? Theme.star : Color(.tertiaryLabel))
+                            .foregroundStyle(n <= r ? Theme.star : Theme.line)
                             .scaleEffect(n == r ? 1.15 : 1)
                             .frame(maxWidth: .infinity)
                     }
@@ -216,35 +215,40 @@ struct PostView: View {
 
     private func textCard(_ d: Binding<PostDraft>) -> some View {
         VStack(alignment: .leading, spacing: 14) {
+            field("hand.thumbsup.fill", Theme.verified, "Best thing", "The onsen bath after a long day.", d.best, .best, 1...2)
+            Divider().overlay(Theme.line)
+            field("hand.thumbsdown.fill", Theme.warm, "Least favorite thing", "Thin walls. We heard the next room.", d.least, .least, 1...2)
+            Text("The honest part. It's what other travelers trust most.").font(.caption).foregroundStyle(.secondary)
+            Divider().overlay(Theme.line)
             VStack(alignment: .leading, spacing: 6) {
                 Text("What was it like?").font(.subheadline.weight(.bold))
-                TextField("Rooms were quiet, the pool was smaller than the photos.", text: d.caption, axis: .vertical)
+                TextField("Four of us in one room, five minutes from the temple.", text: d.caption, axis: .vertical)
                     .lineLimit(3...6).focused($focus, equals: .caption)
                 Text("\(d.wrappedValue.caption.count)/280").font(.caption2).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Know before you go", systemImage: "lightbulb.fill").font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary, Theme.star)
-                Text("The one honest heads-up other travelers look for.").font(.caption).foregroundStyle(.secondary)
-                TextField("Breakfast isn't included and costs $22.", text: d.tip, axis: .vertical)
-                    .lineLimit(1...3).focused($focus, equals: .tip)
             }
         }
         .padding(16).surface()
     }
 
+    private func field(_ icon: String, _ tint: Color, _ title: String, _ prompt: String, _ text: Binding<String>, _ f: Field, _ lines: ClosedRange<Int>) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).font(.subheadline.weight(.bold)).foregroundStyle(.primary, tint)
+            TextField(prompt, text: text, axis: .vertical).lineLimit(lines).focused($focus, equals: f)
+        }
+    }
+
     private func honestyCard(_ d: Binding<PostDraft>) -> some View {
-        Toggle(isOn: d.notPaid) {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("No one paid for this").font(.subheadline.weight(.bold))
-                    Text("I wasn't paid or given this trip for free.").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(isOn: d.notPaid) {
+                Label {
+                    Text("No hotel, tour or brand paid me for this").font(.subheadline.weight(.bold))
+                } icon: {
+                    Image(systemName: "checkmark.shield.fill").foregroundStyle(Theme.verified)
                 }
-            } icon: {
-                Image(systemName: "checkmark.shield.fill").foregroundStyle(Theme.verified)
             }
+            Label("Every reviewer gets $15 off their next OnSite booking, the same at any rating. We show that on your review.", systemImage: "gift.fill")
+                .font(.caption).foregroundStyle(.secondary)
         }
         .padding(16).surface()
     }
@@ -282,8 +286,8 @@ private struct CheckingOverlay: View {
     let step: Int
     let place: Place?
     var body: some View {
-        let steps = ["Reading where the clip was filmed", "Matched to \(place?.name ?? "the place") · 12 m away",
-                     "Capture time checked · today", "No paid content confirmed"]
+        let steps = ["Reading where the clip was filmed", "Matched to \(place?.name ?? "the place"), 12 m away",
+                     "Capture time checked, today", "No paid content confirmed"]
         ZStack {
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 18) {
@@ -292,7 +296,7 @@ private struct CheckingOverlay: View {
                         .symbolEffect(.bounce, value: step == 4)
                     Spacer()
                 }
-                Text(step == 4 ? "Verified on site" : "Checking your clip").font(.title2.weight(.bold))
+                Text(step == 4 ? "Looks good" : "Checking your video").font(.title2.weight(.bold))
                 ForEach(steps.indices, id: \.self) { i in
                     HStack(spacing: 12) {
                         ZStack {
@@ -305,7 +309,7 @@ private struct CheckingOverlay: View {
                             .foregroundStyle(i <= step ? .primary : .secondary)
                     }
                 }
-                Text("Simulated for this demo. The app reads the clip's location and capture time before it goes live.")
+                Text("Simulated in this demo. OnSite is built to read a clip's location and capture time before it goes live.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(24)

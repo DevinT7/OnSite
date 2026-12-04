@@ -8,17 +8,21 @@ extension Color {
     }
 }
 
+/// Cream travel-journal palette. Change these to switch the look.
 enum Theme {
-    static let verified = Color(hex: 0x22C38E)
-    static let star = Color(hex: 0xFFC94D)
-    static let bg = Color(.systemGroupedBackground)
-    static let card = Color(.secondarySystemGroupedBackground)
+    static let verified = Color(hex: 0x2E7D5B)
+    static let star = Color(hex: 0xE0A526)
+    static let bg = Color(hex: 0xF7F1E1)        // cream page
+    static let card = Color(hex: 0xFFFDF7)      // paper
+    static let line = Color(hex: 0xE2D6BD)      // kraft
+    static let ink = Color(hex: 0x1F3A93)       // royal blue
+    static let warm = Color(hex: 0xC2552C)      // terracotta
+    static let fill = Color(hex: 0xEFE6D0)      // pressed paper
     static let muted = Color.secondary
-    static let line = Color(.separator)
 }
 
 extension EnvironmentValues {
-    @Entry var accent: Color = AccentChoice.ultramarine.color
+    @Entry var accent: Color = AccentChoice.royal.color
 }
 
 // MARK: - Small shared pieces
@@ -44,7 +48,7 @@ struct StarRow: View {
             ForEach(1...5, id: \.self) { i in
                 Image(systemName: i <= rating ? "star.fill" : "star")
                     .font(.system(size: size, weight: .semibold))
-                    .foregroundStyle(i <= rating ? Theme.star : .secondary.opacity(0.5))
+                    .foregroundStyle(i <= rating ? Theme.star : Color.secondary.opacity(0.5))
             }
         }
         .accessibilityElement().accessibilityLabel("\(rating) out of 5 stars")
@@ -57,7 +61,7 @@ struct VerifiedBadge: View {
         Image(systemName: "checkmark.seal.fill")
             .font(.system(size: size))
             .foregroundStyle(.white, Theme.verified)
-            .accessibilityLabel("Verified on site")
+            .accessibilityLabel("Location checked")
     }
 }
 
@@ -91,6 +95,62 @@ struct ScorePill: View {
 extension View {
     func surface(_ radius: CGFloat = 22) -> some View {
         background(Theme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Theme.line, lineWidth: 1))
+    }
+
+    /// Solid ink when on, paper with a kraft border when off.
+    func chip(_ on: Bool) -> some View {
+        self.foregroundStyle(on ? Color.white : Color.primary)
+            .background(on ? AnyShapeStyle(Theme.ink) : AnyShapeStyle(Theme.card), in: Capsule())
+            .overlay(Capsule().stroke(on ? Color.clear : Theme.line, lineWidth: 1))
+    }
+}
+
+/// Passport-style stamp, used for VERIFIED and booking confirmations.
+struct Stamp: View {
+    let text: String
+    var color: Color = Theme.warm
+    var size: CGFloat = 12
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: size, weight: .heavy, design: .rounded)).tracking(1.6)
+            .foregroundStyle(color)
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(color, lineWidth: 2))
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(color.opacity(0.5), lineWidth: 0.8).padding(3))
+            .rotationEffect(.degrees(-5))
+    }
+}
+
+/// Small honest label on stock footage.
+struct SampleTag: View {
+    var body: some View {
+        Text("Sample clip").font(.caption2.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(.black.opacity(0.35), in: Capsule())
+    }
+}
+
+struct PrimaryLabel: View {
+    let text: String
+    var icon: String? = nil
+    var body: some View {
+        Group {
+            if let icon { Label(text, systemImage: icon) } else { Text(text) }
+        }
+        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+    }
+}
+
+/// Floating bottom bar for primary actions.
+struct BottomBar<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        content
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(Theme.bg.opacity(0.96).ignoresSafeArea(edges: .bottom))
+            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 }
 
@@ -191,6 +251,7 @@ struct ClipView: View {
                 if live, let url { LoopingVideo(url: url, isPlaying: playing) }
             }
         .clipped()
+        .contentShape(Rectangle())
         .task(id: url) { if let url { still = await Thumbs.shared.image(for: url) } }
         .accessibilityHidden(true)
     }

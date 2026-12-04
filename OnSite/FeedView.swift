@@ -9,20 +9,25 @@ struct FeedView: View {
             let insets = geo.safeAreaInsets
             ZStack(alignment: .top) {
                 Color.black
-                if app.feed.isEmpty {
+                let list = app.feed
+                if list.isEmpty {
                     ContentUnavailableView("No videos yet", systemImage: "video.slash",
-                                           description: Text("No \(app.profile.plural) have posted yet. Try Everyone."))
+                                           description: Text("Nothing here yet. Try All."))
                         .foregroundStyle(.white)
                 } else {
-                    ReelPager(reviews: app.feed, position: $app.feedPosition, insets: insets)
+                    ReelPager(reviews: list, position: $app.feedPosition, insets: insets)
+                        .environment(\.colorScheme, .dark)
                 }
                 topBar.padding(.top, insets.top)
+                    .environment(\.colorScheme, .dark)
+                if !app.hintSeen && !list.isEmpty {
+                    CoachBubble().frame(maxHeight: .infinity).padding(.horizontal, 40)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                }
             }
             .ignoresSafeArea()
         }
         .toolbar(.hidden, for: .navigationBar)
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .preferredColorScheme(app.tab == .feed && app.feedPath.isEmpty ? .dark : nil)
     }
 
     private var topBar: some View {
@@ -30,35 +35,46 @@ struct FeedView: View {
             ScrollView(.horizontal) {
                 GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
-                        ForEach(Profile.allCases) { p in
-                            let on = app.profile == p
+                        Button { app.sheet = .tripType } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: app.profile.icon).font(.system(size: 12, weight: .bold))
+                                Text(app.profile == .all ? "Any trip" : app.profile.label).font(.footnote.weight(.bold))
+                                Image(systemName: "chevron.down").font(.system(size: 10, weight: .heavy)).opacity(0.8)
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12).padding(.vertical, 9)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.tint(Theme.warm.opacity(0.85)).interactive(), in: Capsule())
+                        .accessibilityLabel("Trip type, \(app.profile.trip)")
+                        ForEach([Kind?.none] + Kind.allCases.map { Optional($0) }, id: \.self) { k in
+                            let on = app.kind == k
                             Button {
-                                withAnimation(.snappy) { app.setProfile(p) }
+                                withAnimation(.snappy) { app.kind = k; app.feedPosition = app.feed.first?.id }
                             } label: {
-                                Label(p.label, systemImage: p.icon)
-                                    .labelStyle(.titleAndIcon)
+                                Text(k?.plural ?? "All")
                                     .font(.footnote.weight(on ? .bold : .semibold))
                                     .foregroundStyle(.white)
-                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .padding(.horizontal, 12).padding(.vertical, 9)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(on ? .regular.tint(app.accent.color).interactive() : .regular.interactive(), in: Capsule())
+                            .glassEffect(on ? .regular.tint(Theme.ink.opacity(0.85)).interactive() : .regular.interactive(), in: Capsule())
                             .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
-                    .padding(.leading, 16).padding(.trailing, 64).padding(.vertical, 4)
+                    .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 4)
                 }
             }
             .scrollIndicators(.hidden)
-            .sensoryFeedback(.selection, trigger: app.profile)
-        }
-        .overlay(alignment: .trailing) {
+            .sensoryFeedback(.selection, trigger: app.kind)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.88), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
             Menu {
                 Section("Accent") {
                     Picker("Accent", selection: Bindable(app).accent) {
                         ForEach(AccentChoice.allCases) { Text($0.label).tag($0) }
                     }
                 }
+                Button("Edit feed preferences", systemImage: "slider.horizontal.below.square.filled.and.square") { app.editPrefs() }
                 Button("Reset demo", systemImage: "arrow.counterclockwise", role: .destructive) { app.reset() }
             } label: {
                 Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
@@ -66,10 +82,6 @@ struct FeedView: View {
                     .glassEffect(.regular.interactive(), in: Circle())
             }
             .padding(.trailing, 12)
-            .background(alignment: .trailing) {
-                LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 90).allowsHitTesting(false)
-            }
             .accessibilityLabel("Demo settings")
         }
     }
@@ -154,37 +166,32 @@ struct ClipCard: View {
 
     private func meta(_ p: Place, _ v: Verdict, _ s: (first: String, rest: String)) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            if showsPlace {
-                Button { app.open(p.id) } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: p.typeIcon).font(.system(size: 12, weight: .bold))
-                        Text(p.name).font(.subheadline.weight(.bold)).lineLimit(1)
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).opacity(0.7)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: Capsule())
-                .accessibilityHint("Opens place page")
+            HStack(spacing: 6) {
+                Label(app.reason(review), systemImage: "sparkles")
+                    .font(.caption.weight(.bold))
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .glassEffect(.regular.tint(Theme.warm.opacity(0.7)), in: Capsule())
+                if review.videoURL == nil { SampleTag() }
             }
             HStack(spacing: 6) {
                 Text(review.handle).font(.headline)
                 VerifiedBadge(size: 15)
+                Text("· \(Fmt.count(review.visits, "trip", "trips"))").font(.footnote.weight(.semibold)).opacity(0.85)
                 Text(review.profile.label).font(.caption.weight(.bold))
                     .padding(.horizontal, 7).padding(.vertical, 3)
                     .background(.white.opacity(0.2), in: Capsule())
-            }
-            HStack(spacing: 6) {
-                StarRow(rating: review.rating, size: 11)
-                Text("· \(v.scoreText) avg from \(app.whoShort(v)) · \(p.price)")
-                    .font(.footnote.weight(.medium)).opacity(0.9).lineLimit(1)
             }
             Button { withAnimation(.snappy) { expanded.toggle() } } label: {
                 (Text(expanded ? review.caption : s.first) + Text(expanded ? "  less" : "  more").fontWeight(.bold).foregroundColor(.white.opacity(0.75)))
                     .font(.subheadline).multilineTextAlignment(.leading).lineLimit(expanded ? nil : 2)
             }
             .buttonStyle(.plain)
+            Label {
+                Text("Least favorite: ").fontWeight(.bold) + Text(review.leastLine)
+            } icon: {
+                Image(systemName: "hand.thumbsdown.fill").foregroundStyle(Theme.star)
+            }
+            .font(.footnote).lineLimit(expanded ? nil : 1)
             if expanded {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Know before you go", systemImage: "lightbulb.fill").font(.caption.weight(.bold)).foregroundStyle(Theme.star)
@@ -195,18 +202,46 @@ struct ClipCard: View {
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
-            Label("Filmed on site · \(review.dist) m away · \(Fmt.month(review.filmed))", systemImage: "location.fill")
-                .font(.caption.weight(.medium)).opacity(0.8)
+            if showsPlace { placeCard(p, v) }
         }
         .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func placeCard(_ p: Place, _ v: Verdict) -> some View {
+        Button { app.open(p.id) } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(p.name).font(.subheadline.weight(.bold)).lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text("\(p.kind.label) · \(p.cityShort)")
+                        Image(systemName: "star.fill").foregroundStyle(Theme.star).font(.system(size: 10))
+                        Text("\(v.scoreText) (\(v.count))").fontWeight(.semibold)
+                    }
+                    .font(.caption).opacity(0.9).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(p.priceShort).font(.headline)
+                    if p.cost > 0 { Text(p.unit).font(.caption2).opacity(0.85) }
+                }
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).opacity(0.7)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityLabel("\(p.name), \(p.kind.label) in \(p.cityShort), rated \(v.scoreText), \(p.price)")
+        .accessibilityHint("Opens place page")
+        .padding(.top, 2)
     }
 
     private func rail(_ p: Place, _ v: Verdict, _ saved: Bool) -> some View {
         VStack(spacing: 16) {
             Avatar(review: review, size: 46)
                 .padding(.bottom, 4)
-            railButton(icon: "star.fill", text: v.scoreText, tint: Theme.star, label: "Rated \(v.scoreText) by \(app.whoShort(v))") { if showsPlace { app.open(p.id) } }
             railButton(icon: saved ? "bookmark.fill" : "bookmark", text: saved ? "Saved" : "Save", tint: saved ? app.accent.color : .white,
                        label: saved ? "Remove from Saved" : "Save") { app.toggleSave(p.id) }
                 .sensoryFeedback(.impact(weight: .light), trigger: saved)
@@ -233,5 +268,24 @@ struct ClipCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// One-time coach mark on the feed.
+struct CoachBubble: View {
+    @Environment(AppState.self) private var app
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "hand.draw.fill").font(.system(size: 30)).foregroundStyle(Theme.ink)
+            Text("Swipe up for the next trip").font(.headline)
+            Text("Every clip is from someone who went. Double-tap to save, tap the card to see the place.")
+                .font(.subheadline).multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Button { withAnimation(.snappy) { app.hintSeen = true } } label: { PrimaryLabel(text: "Got it") }
+                .buttonStyle(.glassProminent)
+        }
+        .padding(20)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.line))
+        .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
     }
 }
