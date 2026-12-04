@@ -6,7 +6,7 @@ struct WelcomeView: View {
     @Environment(AppState.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
-    private let reel = ["foodwalk", "marisol", "fuji", "rita"]
+    private let reel = ["foodwalk", "sensoji", "fuji", "tsuki"]
 
     var body: some View {
         GeometryReader { geo in

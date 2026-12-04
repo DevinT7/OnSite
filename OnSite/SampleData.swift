@@ -3,11 +3,11 @@ import Foundation
 /// Sample content: places and reviewers are fictional. Clips are stock footage.
 enum SampleData {
     static let places: [Place] = [
-        Place(id: "tsuki", name: "Hotel Tsuki Shinjuku", kind: .stay, city: "Tokyo, Japan", area: "Shinjuku, 6 min to the station", scene: .city, cost: 165, vibes: [.nightlife, .food], clipKey: "azulejo"),
-        Place(id: "komorebi", name: "Ryokan Komorebi", kind: .stay, city: "Tokyo, Japan", area: "Asakusa, tatami rooms", scene: .forest, cost: 120, vibes: [.culture, .wellness], clipKey: "selva"),
-        Place(id: "foodwalk", name: "After-dark food walk", kind: .exp, city: "Tokyo, Japan", area: "Shinjuku, 3 hours", scene: .night, cost: 75, vibes: [.food, .nightlife], clipKey: "pholan"),
-        Place(id: "fuji", name: "Mt Fuji and Hakone day trip", kind: .day, city: "Tokyo, Japan", area: "Leaves 7:30am, 11 hours", scene: .mountain, cost: 110, vibes: [.nature, .adventure], clipKey: "banff"),
-        Place(id: "sensoji", name: "Senso-ji morning walk", kind: .exp, city: "Tokyo, Japan", area: "Asakusa, 2 hours", scene: .city, cost: 35, vibes: [.culture], clipKey: "bamboo"),
+        Place(id: "tsuki", name: "Hotel Tsuki Shinjuku", kind: .stay, city: "Tokyo, Japan", area: "Shinjuku, 6 min to the station", scene: .city, cost: 165, vibes: [.nightlife, .food]),
+        Place(id: "komorebi", name: "Ryokan Komorebi", kind: .stay, city: "Tokyo, Japan", area: "Asakusa, tatami rooms", scene: .forest, cost: 120, vibes: [.culture, .wellness]),
+        Place(id: "foodwalk", name: "After-dark food walk", kind: .exp, city: "Tokyo, Japan", area: "Shinjuku, 3 hours", scene: .night, cost: 75, vibes: [.food, .nightlife]),
+        Place(id: "fuji", name: "Mt Fuji and Hakone day trip", kind: .day, city: "Tokyo, Japan", area: "Leaves 7:30am, 11 hours", scene: .mountain, cost: 110, vibes: [.nature, .adventure]),
+        Place(id: "sensoji", name: "Senso-ji morning walk", kind: .exp, city: "Tokyo, Japan", area: "Asakusa, 2 hours", scene: .city, cost: 35, vibes: [.culture]),
         Place(id: "marisol", name: "Hotel Marisol", kind: .stay, city: "Tulum, Mexico", area: "Beachfront, Zona Hotelera", scene: .beach, cost: 130, vibes: [.beach, .wellness]),
         Place(id: "selva", name: "Casa Selva", kind: .stay, city: "Tulum, Mexico", area: "Jungle side, free bikes", scene: .forest, cost: 90, vibes: [.nature, .hidden]),
         Place(id: "sacha", name: "Cenote Sac Ha snorkel tour", kind: .exp, city: "Tulum, Mexico", area: "Half day, van from town", scene: .cenote, cost: 45, vibes: [.adventure, .nature, .beach]),

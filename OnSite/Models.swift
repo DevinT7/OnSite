@@ -56,8 +56,8 @@ enum Vibe: String, CaseIterable, Identifiable, Hashable {
     /// Place whose clip is the tile photo.
     var photo: String {
         switch self {
-        case .food: "pholan"; case .nightlife: "rita"; case .culture: "sensoji"; case .beach: "marisol"
-        case .nature: "banff"; case .adventure: "sacha"; case .wellness: "komorebi"; case .hidden: "selva"
+        case .food: "foodwalk"; case .nightlife: "tsuki"; case .culture: "sensoji"; case .beach: "marisol"
+        case .nature: "fuji"; case .adventure: "sacha"; case .wellness: "komorebi"; case .hidden: "selva"
         }
     }
 }
